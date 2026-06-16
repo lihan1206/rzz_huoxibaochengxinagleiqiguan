@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>活细胞成像类器官药物毒性实时评价系统</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div id="app">
+        <!-- 菜单栏 -->
+        <header class="menubar">
+            <div class="menu-left">
+                <span class="app-title">活细胞成像类器官药物毒性实时评价系统</span>
+            </div>
+            <nav class="menu-items" id="menu-nav">
+                <div class="menu-item">
+                    <span class="menu-label" onclick="App.toggleMenu('menu-file', event)">文件</span>
+                    <div class="dropdown" id="menu-file">
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.newProject()">新建项目</div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.openProject()">打开项目</div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.saveProject()">保存项目</div>
+                        <div class="dropdown-sep"></div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.importImages()">导入图像</div>
+                        <div class="dropdown-sep"></div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.loadDemoData()">加载演示数据</div>
+                    </div>
+                </div>
+                <div class="menu-item">
+                    <span class="menu-label" onclick="App.toggleMenu('menu-analysis', event)">分析</span>
+                    <div class="dropdown" id="menu-analysis">
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.runSurvivalAnalysis()">存活率分析</div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.runMorphologyAnalysis()">形态变化分析</div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.runToxicityEval()">毒性评价</div>
+                        <div class="dropdown-sep"></div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.runAllAnalysis()">全部分析</div>
+                    </div>
+                </div>
+                <div class="menu-item">
+                    <span class="menu-label" onclick="App.toggleMenu('menu-export', event)">导出</span>
+                    <div class="dropdown" id="menu-export">
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.exportSurvivalCsv()">导出存活率数据</div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.exportMorphologyCsv()">导出形态数据</div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.exportReport()">导出评估报告</div>
+                        <div class="dropdown-sep"></div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.exportCurrentImage()">导出当前图像</div>
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.exportChartImage()">导出曲线图</div>
+                    </div>
+                </div>
+                <div class="menu-item">
+                    <span class="menu-label" onclick="App.toggleMenu('menu-help', event)">帮助</span>
+                    <div class="dropdown" id="menu-help">
+                        <div class="dropdown-item" onclick="event.stopPropagation(); App.closeAllMenus(); App.showAbout()">关于</div>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <!-- 工具栏 -->
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <button class="tool-btn" onclick="App.importImages()" title="导入图像">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                    </svg>
+                    <span>导入</span>
+                </button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group playback-controls">
+                <button class="tool-btn" onclick="App.prevFrame()" title="上一帧">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+                    </svg>
+                </button>
+                <button class="tool-btn play-btn" onclick="App.togglePlay()" id="btn-play" title="播放/暂停">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="icon-play">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="icon-pause"
+                        style="display:none">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                    </svg>
+                </button>
+                <button class="tool-btn" onclick="App.nextFrame()" title="下一帧">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M16 18h2V6h-2v12zM6 18l8.5-6L6 6v12z" />
+                    </svg>
+                </button>
+                <select id="speed-select" onchange="App.setSpeed(this.value)" class="speed-select">
+                    <option value="0.5">0.5x</option>
+                    <option value="1" selected>1x</option>
+                    <option value="2">2x</option>
+                    <option value="4">4x</option>
+                    <option value="8">8x</option>
+                </select>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+                <button class="tool-btn" onclick="App.setRoiTool('rectangle')" id="roi-rect" title="矩形ROI">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="1" />
+                    </svg>
+                    <span>矩形</span>
+                </button>
+                <button class="tool-btn" onclick="App.setRoiTool('circle')" id="roi-circle" title="圆形ROI">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9" />
+                    </svg>
+                    <span>圆形</span>
+                </button>
+                <button class="tool-btn" onclick="App.setRoiTool('polygon')" id="roi-polygon" title="多边形ROI">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12,2 22,8 18,20 6,20 2,8" />
+                    </svg>
+                    <span>多边形</span>
+                </button>
+                <button class="tool-btn" onclick="App.clearRois()" title="清除所有ROI">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                    <span>清除</span>
+                </button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+                <button class="tool-btn" onclick="App.addDrugEvent()" title="添加药物事件">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="16" />
+                        <line x1="8" y1="12" x2="16" y2="12" />
+                    </svg>
+                    <span>药物标记</span>
+                </button>
+            </div>
+            <div class="toolbar-spacer"></div>
+            <div class="toolbar-group">
+                <label class="toolbar-label">亮度</label>
+                <input type="range" id="brightness-slider" min="-100" max="100" value="0"
+                    oninput="App.setBrightness(this.value)" class="slider">
+                <label class="toolbar-label">对比度</label>
+                <input type="range" id="contrast-slider" min="50" max="200" value="100"
+                    oninput="App.setContrast(this.value)" class="slider">
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+                <button class="tool-btn demo-btn" onclick="App.loadDemoData()" title="加载演示数据" id="btn-demo">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 11l3 3L22 4" />
+                        <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+                    </svg>
+                    <span>演示数据</span>
+                </button>
+                <button class="tool-btn" onclick="App.runAllAnalysis()" title="执行全部分析" id="btn-run-all">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                    <span>全部分析</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧：图像显示区 -->
+            <div class="image-panel">
+                <div class="image-container" id="image-container">
+                    <canvas id="main-canvas"></canvas>
+                    <canvas id="roi-canvas"></canvas>
+                    <div class="image-placeholder" id="image-placeholder">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.5">
+                            <rect x="2" y="2" width="20" height="20" rx="2" />
+                            <circle cx="8" cy="8" r="2" />
+                            <path d="M22 16l-6-6-4 4-2-2-8 8" />
+                        </svg>
+                        <p>请导入图像序列开始分析</p>
+                        <button class="btn-primary" onclick="App.importImages()">导入图像</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：分析面板 -->
+            <div class="analysis-panel">
+                <div class="panel-tabs">
+                    <button class="panel-tab active" onclick="App.switchTab('survival')">存活率</button>
+                    <button class="panel-tab" onclick="App.switchTab('morphology')">形态分析</button>
+                    <button class="panel-tab" onclick="App.switchTab('toxicity')">毒性评价</button>
+                    <button class="panel-tab" onclick="App.switchTab('settings')">参数设置</button>
+                    <button class="panel-tab" onclick="App.switchTab('roi-list')">ROI列表</button>
+                    <button class="panel-tab" onclick="App.switchTab('records')">数据记录</button>
+                </div>
+
+                <!-- 存活率面板 -->
+                <div class="panel-content active" id="panel-survival">
+                    <div class="panel-action-bar">
+                        <button class="btn-analysis" onclick="App.runSurvivalAnalysis()" id="btn-survival">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                            执行存活率分析
+                        </button>
+                        <button class="btn-analysis btn-demo-small" onclick="App.loadDemoData()">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 6v6l4 2" />
+                            </svg>
+                            演示数据
+                        </button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="survival-chart"></canvas>
+                    </div>
+                    <div class="result-summary" id="survival-summary">
+                        <p class="no-data">尚未执行存活率分析</p>
+                    </div>
+                </div>
+
+                <!-- 形态分析面板 -->
+                <div class="panel-content" id="panel-morphology">
+                    <div class="panel-action-bar">
+                        <button class="btn-analysis" onclick="App.runMorphologyAnalysis()" id="btn-morphology">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                            执行形态分析
+                        </button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="morphology-chart"></canvas>
+                    </div>
+                    <div class="result-summary" id="morphology-summary">
+                        <p class="no-data">尚未执行形态变化分析</p>
+                    </div>
+                </div>
+
+                <!-- 毒性评价面板 -->
+                <div class="panel-content" id="panel-toxicity">
+                    <div class="panel-action-bar">
+                        <button class="btn-analysis" onclick="App.runToxicityEval()" id="btn-toxicity">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                            执行毒性评价
+                        </button>
+                    </div>
+                    <div class="toxicity-display" id="toxicity-display">
+                        <div class="toxicity-score" id="toxicity-score">--</div>
+                        <div class="toxicity-level" id="toxicity-level">未评价</div>
+                        <div class="toxicity-desc" id="toxicity-desc">尚未执行毒性评价</div>
+                        <div class="toxicity-details" id="toxicity-details"></div>
+                    </div>
+                </div>
+
+                <!-- 参数设置面板 -->
+                <div class="panel-content" id="panel-settings">
+                    <div class="settings-group">
+                        <label class="setting-label">阈值方法</label>
+                        <select id="threshold-method" class="setting-input">
+                            <option value="otsu">Otsu自动阈值</option>
+                            <option value="manual">手动阈值</option>
+                        </select>
+                    </div>
+                    <div class="settings-group">
+                        <label class="setting-label">手动阈值</label>
+                        <input type="range" id="manual-threshold" min="0" max="255" value="128"
+                            class="slider setting-input">
+                        <span id="threshold-value">128</span>
+                    </div>
+                    <div class="settings-group">
+                        <label class="setting-label">最小细胞面积 (px)</label>
+                        <input type="number" id="min-cell-area" value="10" min="1" class="setting-input">
+                    </div>
+                    <div class="settings-group">
+                        <label class="setting-label">最大细胞面积 (px)</label>
+                        <input type="number" id="max-cell-area" value="10000" min="1" class="setting-input">
+                    </div>
+                    <div class="settings-group">
+                        <label class="setting-label">参考帧</label>
+                        <input type="number" id="reference-frame" value="0" min="0" class="setting-input">
+                    </div>
+                    <div class="settings-group">
+                        <label class="setting-label">毒性阈值（5级，逗号分隔）</label>
+                        <input type="text" id="toxicity-thresholds" value="95,80,60,40,20" class="setting-input">
+                    </div>
+                </div>
+
+                <!-- ROI列表面板 -->
+                <div class="panel-content" id="panel-roi-list">
+                    <div id="roi-list-container" class="roi-list">
+                        <p class="no-data">尚未标记ROI区域</p>
+                    </div>
+                    <button class="btn-secondary" onclick="App.addRoiFromList()"
+                        style="margin-top:8px;width:100%">添加ROI</button>
+                </div>
+
+                <!-- 数据记录面板 -->
+                <div class="panel-content" id="panel-records">
+                    <div class="records-header">
+                        <span class="records-title">实验记录数据库</span>
+                        <span class="records-count">共 8 条记录</span>
+                    </div>
+                    <div class="records-table-wrap">
+                        <table class="records-table">
+                            <thead>
+                                <tr>
+                                    <th>编号</th>
+                                    <th>样本</th>
+                                    <th>药物</th>
+                                    <th>浓度</th>
+                                    <th>时长</th>
+                                    <th>末期存活率</th>
+                                    <th>毒性等级</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="row-high">
+                                    <td>CRC-001</td>
+                                    <td>结直肠癌 PDO</td>
+                                    <td>奥沙利铂</td>
+                                    <td>50μM</td>
+                                    <td>48h</td>
+                                    <td>22.3%</td>
+                                    <td><span class="badge badge-high">高毒性</span></td>
+                                </tr>
+                                <tr class="row-high">
+                                    <td>CRC-002</td>
+                                    <td>结直肠癌 PDO</td>
+                                    <td>奥沙利铂</td>
+                                    <td>10μM</td>
+                                    <td>48h</td>
+                                    <td>54.7%</td>
+                                    <td><span class="badge badge-mid">中毒性</span></td>
+                                </tr>
+                                <tr>
+                                    <td>CRC-003</td>
+                                    <td>结直肠癌 PDO</td>
+                                    <td>奥沙利铂</td>
+                                    <td>1μM</td>
+                                    <td>48h</td>
+                                    <td>83.2%</td>
+                                    <td><span class="badge badge-low">低毒性</span></td>
+                                </tr>
+                                <tr class="row-high">
+                                    <td>PANC-001</td>
+                                    <td>胰腺癌 PDO</td>
+                                    <td>吉西他滨</td>
+                                    <td>100nM</td>
+                                    <td>72h</td>
+                                    <td>18.6%</td>
+                                    <td><span class="badge badge-high">高毒性</span></td>
+                                </tr>
+                                <tr>
+                                    <td>PANC-002</td>
+                                    <td>胰腺癌 PDO</td>
+                                    <td>吉西他滨</td>
+                                    <td>10nM</td>
+                                    <td>72h</td>
+                                    <td>67.4%</td>
+                                    <td><span class="badge badge-mid">中毒性</span></td>
+                                </tr>
+                                <tr>
+                                    <td>GC-001</td>
+                                    <td>胃癌 PDO</td>
+                                    <td>顺铂</td>
+                                    <td>20μM</td>
+                                    <td>48h</td>
+                                    <td>41.8%</td>
+                                    <td><span class="badge badge-mid">中毒性</span></td>
+                                </tr>
+                                <tr>
+                                    <td>GC-002</td>
+                                    <td>胃癌 PDO</td>
+                                    <td>氟尿嘧啶</td>
+                                    <td>5μM</td>
+                                    <td>24h</td>
+                                    <td>76.5%</td>
+                                    <td><span class="badge badge-low">低毒性</span></td>
+                                </tr>
+                                <tr>
+                                    <td>CTRL-001</td>
+                                    <td>正常结肠 PDO</td>
+                                    <td>DMSO溶剂</td>
+                                    <td>0.1%</td>
+                                    <td>48h</td>
+                                    <td>96.8%</td>
+                                    <td><span class="badge badge-none">无毒性</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="records-note">PDO = 患者源性类器官 | 成像间隔: 30分钟/帧</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 时间轴 -->
+        <div class="timeline-bar">
+            <div class="timeline-info">
+                <span id="frame-info">帧: 0 / 0</span>
+                <span id="time-info"></span>
+            </div>
+            <div class="timeline-track" id="timeline-track">
+                <div class="timeline-progress" id="timeline-progress"></div>
+                <div class="timeline-events" id="timeline-events"></div>
+                <input type="range" id="timeline-slider" min="0" max="0" value="0"
+                    oninput="App.seekFrame(parseInt(this.value))" class="timeline-slider">
+            </div>
+        </div>
+
+        <!-- 状态栏 -->
+        <footer class="statusbar">
+            <span id="status-frame">帧: --</span>
+            <span id="status-zoom">缩放: 100%</span>
+            <span id="status-size">尺寸: --</span>
+            <span id="status-analysis">就绪</span>
+        </footer>
+    </div>
+
+    <!-- 药物事件对话框 -->
+    <div class="modal-overlay" id="drug-event-modal" style="display:none">
+        <div class="modal">
+            <div class="modal-header">
+                <span>添加药物处理事件</span>
+                <button class="modal-close" onclick="App.closeDrugModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>事件名称</label>
+                    <input type="text" id="drug-event-name" value="药物处理" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>药物名称</label>
+                    <input type="text" id="drug-name" value="" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>浓度</label>
+                    <input type="text" id="drug-concentration" value="" class="form-input" placeholder="如: 10uM">
+                </div>
+                <div class="form-group">
+                    <label>帧位置</label>
+                    <input type="number" id="drug-frame" value="0" min="0" class="form-input">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="App.closeDrugModal()">取消</button>
+                <button class="btn-primary" onclick="App.confirmDrugEvent()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关于对话框 -->
+    <div class="modal-overlay" id="about-modal" style="display:none">
+        <div class="modal">
+            <div class="modal-header">
+                <span>关于</span>
+                <button class="modal-close"
+                    onclick="document.getElementById('about-modal').style.display='none'">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align:center;padding:30px">
+                <h2 style="margin:0 0 12px 0;color:#e0e0e0">活细胞成像类器官药物毒性实时评价系统</h2>
+                <p style="color:#9e9e9e">版本 1.0</p>
+                <p style="color:#9e9e9e;margin-top:16px">用于活细胞成像数据的导入、播放与分析，实现类器官在药物处理过程中的细胞存活率动态监测与毒性等级实时评价。</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary"
+                    onclick="document.getElementById('about-modal').style.display='none'">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="chart.min.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

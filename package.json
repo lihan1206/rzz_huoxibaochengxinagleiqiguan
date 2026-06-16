@@ -1,0 +1,17 @@
+{
+  "name": "organoid-toxicity-eval",
+  "version": "1.0.0",
+  "description": "活细胞成像类器官药物毒性实时评价系统",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.2"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.11.0",
+    "chart.js": "^4.5.1",
+    "docx": "^9.7.1"
+  }
+}
